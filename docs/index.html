@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#143c3a">
+  <meta name="description" content="TYT ve AYT denemelerini kaydet, net gelişimini izle ve haftalık çalışma planı oluştur.">
+  <title>YKS Deneme Analizi</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./ikon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./ikon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="atla" href="#icerik">İçeriğe geç</a>
+  <header>
+    <div class="genislik">
+      <h1>YKS Deneme Analizi</h1>
+      <p>TYT ve AYT netlerini izle, sık yaptığın hataları gör ve çalışma haftanı planla.</p>
+      <nav aria-label="Bölümler">
+        <a href="#kayit">Deneme kaydı</a>
+        <a href="#analiz">Analiz</a>
+        <a href="#plan">Haftalık plan</a>
+        <a href="#claude">Claude</a>
+      </nav>
+    </div>
+  </header>
+  <main class="genislik" id="icerik">
+    <noscript>Aracı kullanmak için JavaScript’i etkinleştirin.</noscript>
+    <section id="kayit" aria-labelledby="kayit-baslik">
+      <h2 id="kayit-baslik">Deneme kaydı</h2>
+      <div class="araclar">
+        <button type="button" id="demo" class="ikincil">4 örnek deneme ekle</button>
+        <button type="button" id="disa" class="ikincil">JSON dışa aktar</button>
+        <label for="ice">JSON dosyası ekle</label>
+        <input type="file" id="ice" accept=".json,application/json">
+      </div>
+      <p id="kayit-durum" role="status"></p>
+      <form id="deneme">
+        <div class="alanlar">
+          <label>Tarih <input type="date" id="tarih" required></label>
+          <label>Yayın veya deneme adı <input id="ad" maxlength="120" required></label>
+          <label>Tür <select id="tur"></select></label>
+        </div>
+        <p id="tur-aciklama">Çözdüğünüz testleri doldurun. Bir testi atlamak için üç alanı da boş bırakın.</p>
+        <div class="tablo"><table aria-label="Test sonuçları" aria-describedby="tur-aciklama">
+          <thead><tr><th scope="col">Test · soru</th><th scope="col">Doğru</th><th scope="col">Yanlış</th><th scope="col">Boş</th></tr></thead>
+          <tbody id="testler"></tbody>
+        </table></div>
+        <fieldset>
+          <legend>Konu hataları (isteğe bağlı)</legend>
+          <p>Yanlış ve boş soruları konuya ve nedene göre gruplandırın.</p>
+          <div class="alanlar">
+            <label>Test <select id="hata-test"></select></label>
+            <label>Konu <select id="hata-konu"></select></label>
+            <label>Neden <select id="hata-neden"></select></label>
+            <label>Adet <input type="number" min="1" max="40" step="1" value="1" id="adet"></label>
+          </div>
+          <button type="button" class="ikincil" id="hata-ekle">Konu hatası ekle</button>
+          <p id="hata-durum" role="status"></p>
+          <ul id="hatalar" class="satir-liste"></ul>
+        </fieldset>
+        <div class="araclar">
+          <button id="kaydet">Denemeyi kaydet</button>
+          <button type="button" class="ikincil" id="iptal" hidden>Düzenlemeyi iptal et</button>
+        </div>
+        <p id="form-durum" role="status"></p>
+      </form>
+      <details id="gecmis">
+        <summary id="gecmis-baslik">Kayıtlı denemeler</summary>
+        <ul id="kayitlar" class="satir-liste"></ul>
+      </details>
+    </section>
+
+    <section id="analiz" aria-labelledby="analiz-baslik">
+      <h2 id="analiz-baslik">Gelişim ve öncelikler</h2>
+      <div id="trend"></div>
+      <div id="grafik-alan" hidden>
+        <label>Grafikte gösterilecek test <select id="grafik-test"></select></label>
+        <figure id="grafik"></figure>
+      </div>
+      <h3>En öncelikli 8 konu</h3>
+      <div id="oncelikler"></div>
+      <details>
+        <summary>Tüm konu hataları ve neden dağılımı</summary>
+        <div id="dagilim"></div>
+        <div id="konu-ozeti"></div>
+      </details>
+    </section>
+
+    <section id="plan" aria-labelledby="plan-baslik">
+      <h2 id="plan-baslik">Haftalık çalışma planı</h2>
+      <form id="plan-form" class="araclar">
+        <label>Haftalık çalışma saati <input type="number" id="saat" min="0" max="168" step="any" value="6" required></label>
+        <label>Sınav tarihi <input type="date" id="sinav" required></label>
+        <button>Plan oluştur</button>
+        <button type="button" class="ikincil" id="yazdir">Planı yazdır</button>
+      </form>
+      <p>Varsayılan tarih için kaynak <a href="https://www.osym.gov.tr/Sayfa/SinavTakvimi/tr-TR">ÖSYM 2027 takvimi</a>.</p>
+      <p id="plan-durum" role="status"></p>
+      <div id="plan-tablo"></div>
+    </section>
+
+    <section id="claude" aria-labelledby="claude-baslik">
+      <h2 id="claude-baslik">Claude ile kişisel koçluk</h2>
+      <p>Son 8 denemeniz ve plan özetiniz panoya kopyalanır. Claude’da ücretsiz hesabınızla açılan sohbete istemi kendiniz yapıştırın.</p>
+      <button type="button" id="claude-ac">Claude’da aç</button>
+      <p id="kopya-durum" role="status"></p>
+      <p id="claude-baglanti" hidden><a href="https://claude.ai/new" target="_blank" rel="noopener">Claude sohbetini yeni sekmede aç</a></p>
+      <label id="istem-alan" hidden>Hazır istem <textarea id="istem" rows="6" readonly></textarea></label>
+      <form id="claude-form">
+        <label>Claude’un yanıtını yapıştır <textarea id="claude-yanit" rows="6" maxlength="100000" required></textarea></label>
+        <button>Yanıtı doğrula</button>
+      </form>
+      <p id="claude-durum" role="status"></p>
+      <div id="claude-sonuc"></div>
+    </section>
+
+    <section id="gizlilik" aria-labelledby="gizlilik-baslik">
+      <h2 id="gizlilik-baslik">Veri ve gizlilik</h2>
+      <p>Veriler tarayıcınızda kalır. Kutuyu işaretlerseniz tarayıcı verileri sonraki ziyaretler için saklar. Kutunun işaretini kaldırmanız tarayıcıdaki kopyayı siler. Kayıtlarınızı JSON dosyası olarak da saklayabilirsiniz.</p>
+      <div class="araclar">
+        <label class="onay"><input type="checkbox" id="onay"> Bu tarayıcıda saklamaya izin veriyorum</label>
+        <button type="button" class="ikincil" id="sil">Verilerimi sil</button>
+      </div>
+      <p id="veri-durum" role="status"></p>
+    </section>
+  </main>
+  <footer>
+    <div class="genislik">
+      <p>Sayfa bir kez açıldıktan sonra çevrimdışı da çalışır.</p>
+      <a href="https://oguzhankaygin.github.io/ogrenci-proje-baslangic/#araclar">Diğer ücretsiz öğrenci araçları</a>
+    </div>
+  </footer>
+</body>
+</html>
