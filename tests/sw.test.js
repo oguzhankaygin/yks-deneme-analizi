@@ -12,10 +12,10 @@ function calistir({ depo, fetch, sil = async () => {} } = {}) {
     URL, Response, fetch,
     caches: {
       open: async ad => {
-        assert.equal(ad, 'yks-deneme-analizi-v1');
+        assert.equal(ad, 'yks-deneme-analizi-v2');
         return depo;
       },
-      keys: async () => ['yks-deneme-analizi-v0', 'yks-deneme-analizi-v1', 'diger-v1'],
+      keys: async () => ['yks-deneme-analizi-v0', 'yks-deneme-analizi-v1', 'yks-deneme-analizi-v2', 'diger-v1'],
       delete: sil,
     },
     self: {
@@ -91,5 +91,5 @@ test('Service worker yalnız eski proje önbelleğini temizler', async () => {
   const silinen = [];
   const olaylar = calistir({ sil: async ad => silinen.push(ad) });
   await new Promise(coz => olaylar.get('activate')({ waitUntil: coz }));
-  assert.deepEqual(silinen, ['yks-deneme-analizi-v0']);
+  assert.deepEqual(silinen, ['yks-deneme-analizi-v0', 'yks-deneme-analizi-v1']);
 });

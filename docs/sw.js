@@ -1,4 +1,4 @@
-const ONBELLEK = 'yks-deneme-analizi-v1';
+const ONBELLEK = 'yks-deneme-analizi-v2';
 const ON_EK = 'yks-deneme-analizi-';
 const DOSYALAR = [
   './', './index.html', './style.css', './app.js', './sw.js',

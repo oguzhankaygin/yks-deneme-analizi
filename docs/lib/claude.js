@@ -32,26 +32,29 @@ function jsonAdayi(metin, anahtarlar) {
     const aday = JSON.parse(metin, (_, deger) => metniNormalizeEt(deger));
     return semaAnahtarlariVar(aday, anahtarlar) ? aday : null;
   } catch { /* Çevre metni varsa dengeli nesneyi ara. */ }
-  let baslangic = -1;
-  let derinlik = 0;
-  let dizgi = false;
-  let kacis = false;
-  for (let i = 0; i < metin.length; i++) {
-    const karakter = metin[i];
-    if (dizgi) {
-      if (kacis) kacis = false;
-      else if (karakter === '\\') kacis = true;
-      else if (karakter === '"') dizgi = false;
-    } else if (karakter === '{') {
-      if (derinlik === 0) baslangic = i;
-      derinlik++;
-    } else if (derinlik && karakter === '"') {
-      dizgi = true;
-    } else if (derinlik && karakter === '}' && --derinlik === 0) {
-      try {
-        const aday = JSON.parse(metin.slice(baslangic, i + 1), (_, deger) => metniNormalizeEt(deger));
-        if (semaAnahtarlariVar(aday, anahtarlar)) return aday;
-      } catch { /* Çevre metnindeki sonraki nesneyi dene. */ }
+  // Her "{" konumundan dengeli bir aday dene (en fazla 200): eşi olmayan bir parantez
+  // sonraki geçerli JSON'u yutmasın. Dizgilerdeki süslü parantezler veri sayılır.
+  let denenen = 0;
+  for (let bas = metin.indexOf('{'); bas >= 0 && denenen < 200; bas = metin.indexOf('{', bas + 1)) {
+    denenen++;
+    let derinlik = 0;
+    let dizgi = false;
+    let kacis = false;
+    for (let i = bas; i < metin.length; i++) {
+      const harf = metin[i];
+      if (dizgi) {
+        if (kacis) kacis = false;
+        else if (harf === '\\') kacis = true;
+        else if (harf === '"') dizgi = false;
+      } else if (harf === '"') dizgi = true;
+      else if (harf === '{') derinlik++;
+      else if (harf === '}' && --derinlik === 0) {
+        try {
+          const aday = JSON.parse(metin.slice(bas, i + 1), (_, deger) => metniNormalizeEt(deger));
+          if (semaAnahtarlariVar(aday, anahtarlar)) return aday;
+        } catch { /* Sonraki konumu dene. */ }
+        break;
+      }
     }
   }
   return null;

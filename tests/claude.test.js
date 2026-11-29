@@ -31,6 +31,13 @@ test('Yanıt ayrıştırıcı kod bloğu, çevre metni ve dizgideki parantezleri
   }
 });
 
+test('eşi olmayan parantez sonraki geçerli yanıtı engellemez', () => {
+  const json = JSON.stringify(gecerli);
+  for (const onsoz of ['Örnek {net hesabı gibi.\n', 'Not: {"a" ve devamı\n', '{'.repeat(5)]) {
+    assert.deepEqual(yanitDogrula(onsoz + json, denemeler), { ...gecerli, atlanan: 0 }, onsoz);
+  }
+});
+
 test('Yanıt bilinmeyen veya yanlış testle eşleşen konuyu, geçersiz günü ve uzun öneriyi atar', () => {
   const veri = {
     ...gecerli,
