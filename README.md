@@ -36,6 +36,7 @@ for dosya in docs/*.js docs/lib/*.js; do node --check "$dosya" || exit; done
 - Deneme formu seçilen türün testlerini gösterir. Yalnızca çözdüğünüz testleri kaydedebilirsiniz. AYT-SÖZ formunda Felsefe grubu ve isteğe bağlı Din testi birlikte görünür. 80 soruluk YDT bu MVP’nin kapsamı dışındadır. Eski AYT-DİL kayıtları içe aktarılamaz.
 - Net, doğru sayısından yanlış sayısının dörtte biri çıkarılarak bulunur. Soru sayılarını kullandığınız yılın **ÖSYM kılavuzundan doğrulayın**. [ÖSYM YKS kılavuzu](https://www.osym.gov.tr/2026yuksekogretim-kurumlari-sinavi-yks-kilavuzu)
 - Varsayılan sınav tarihi 19 Haziran 2027 (TYT). [ÖSYM 2027 takvimi](https://www.osym.gov.tr/Sayfa/SinavTakvimi/tr-TR)
+- Tablonun ve grafiğin başında her deneme türü için toplam net (ör. **TYT toplam**) yer alır. Bu değer o denemede girdiğiniz testlerin netlerinin toplamıdır; çözmediğiniz testler toplama girmez.
 - Net trendi her testin son üç kaydını o testin daha eski kayıtlarıyla karşılaştırır. Konu önceliği işlenen hata adedine, nedenine ve denemenin yakınlığına dayanır. En yeni üç denemenin katsayıları sırasıyla 1,5, 1,3 ve 1,1, eskilerin katsayısı 1’dir.
 - Plan bugünden başlayarak sınavdan önceki en fazla yedi güne görev dağıtır. Etkinlikler bütçeye sığdığında eklenir. Görev süreleri yaklaşık değerlerdir.
 - Kısa konu listeleri hızlı kayıt içindir. Denemelerin güçlüğü ve gerçek sınavın aday dağılımı değiştiğinden deneme netlerinden puan veya sıralama tahmini yapmak yanıltıcı olur.

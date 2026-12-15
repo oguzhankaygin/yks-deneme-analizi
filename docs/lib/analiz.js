@@ -1,4 +1,4 @@
-import { net, NEDENLER, TESTLER } from './yks.js';
+import { net, NEDENLER, TESTLER, TURLER } from './yks.js';
 
 export function tariheGore(denemeler) {
   return [...denemeler].sort((a, b) => a.tarih.localeCompare(b.tarih));
@@ -6,6 +6,12 @@ export function tariheGore(denemeler) {
 
 function ortalama(seriler) {
   return seriler.length ? seriler.reduce((toplam, satir) => toplam + satir.net, 0) / seriler.length : null;
+}
+
+function trendOzeti(seri) {
+  const son = ortalama(seri.slice(-3));
+  const onceki = ortalama(seri.slice(0, -3));
+  return { seri, son, onceki, fark: onceki === null ? null : son - onceki };
 }
 
 export function analizEt(denemeler) {
@@ -16,9 +22,17 @@ export function analizEt(denemeler) {
       tarih: kayit.tarih, ad: kayit.ad, net: net(kayit.testler[test]),
     }));
     if (!seri.length) continue;
-    const son = ortalama(seri.slice(-3));
-    const onceki = ortalama(seri.slice(0, -3));
-    trendler[test] = { seri, son, onceki, fark: onceki === null ? null : son - onceki };
+    trendler[test] = trendOzeti(seri);
+  }
+
+  // Öğrencinin takip ettiği asıl sayı: aynı türdeki denemede girilen testlerin net toplamı.
+  const toplamlar = {};
+  for (const tur of TURLER) {
+    const seri = sirali.filter(kayit => kayit.tur === tur && Object.keys(kayit.testler).length).map(kayit => ({
+      tarih: kayit.tarih, ad: kayit.ad,
+      net: Object.values(kayit.testler).reduce((toplam, puan) => toplam + net(puan), 0),
+    }));
+    if (seri.length) toplamlar[`${tur} toplam`] = trendOzeti(seri);
   }
 
   const dagilim = Object.fromEntries(Object.keys(NEDENLER).map(neden => [neden, 0]));
@@ -43,7 +57,7 @@ export function analizEt(denemeler) {
     return { ...ozet, puan: Math.round(ozet.puan * 100) / 100, neden, aciklama };
   }).sort((a, b) => b.puan - a.puan || b.sonUc - a.sonUc || a.konu.localeCompare(b.konu, 'tr') || a.test.localeCompare(b.test, 'tr'));
 
-  return { trendler, dagilim, konuOzeti, oncelikler: konuOzeti.slice(0, 8) };
+  return { trendler, toplamlar, dagilim, konuOzeti, oncelikler: konuOzeti.slice(0, 8) };
 }
 
 export function grafikEksenleri(seri) {

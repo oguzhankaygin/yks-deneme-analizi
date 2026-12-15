@@ -177,7 +177,7 @@ function svgEleman(etiket, nitelikler, metin) {
 
 function grafikGoster() {
   const test = $('grafik-test').value;
-  const trend = sonuc.trendler[test];
+  const trend = sonuc.toplamlar[test] ?? sonuc.trendler[test];
   if (!trend) {
     $('grafik').replaceChildren();
     return;
@@ -210,8 +210,8 @@ function grafikGoster() {
 }
 
 function analizGoster() {
-  const trendler = Object.entries(sonuc.trendler);
-  $('trend').replaceChildren(trendler.length ? tablo('Test bazında net ortalamaları', ['Test', 'Son 3', 'Önceki', 'Fark'],
+  const trendler = [...Object.entries(sonuc.toplamlar), ...Object.entries(sonuc.trendler)];
+  $('trend').replaceChildren(trendler.length ? tablo('Toplam ve test bazında net ortalamaları', ['Test', 'Son 3', 'Önceki', 'Fark'],
     trendler.map(([test, trend]) => [test, format(trend.son), format(trend.onceki), format(trend.fark)]))
     : eleman('p', 'Net gelişimini görmek için deneme kaydedin.'));
   $('grafik-alan').hidden = !trendler.length;

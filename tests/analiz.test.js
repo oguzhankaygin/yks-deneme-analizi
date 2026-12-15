@@ -98,3 +98,17 @@ test('Grafik sıfır, orta ve en yüksek neti ve aralıklı en fazla altı tarih
   assert.deepEqual(grafikEksenleri([{ net: -4 }, { net: -1 }]).netEtiketleri, [-4, 0, -2, -1]);
   assert.deepEqual(grafikEksenleri([{ net: 0 }]).tarihEtiketleri, [0]);
 });
+
+test('Toplam net, aynı türdeki denemelerde girilen testlerin net toplamıdır', () => {
+  const denemeler = ornekDenemeler();
+  const { toplamlar, trendler } = analizEt(denemeler);
+  const ilk = denemeler.map(kayit => kayit).sort((a, b) => a.tarih.localeCompare(b.tarih))[0];
+  const beklenen = Object.keys(ilk.testler).reduce((toplam, ad) => toplam + trendler[ad].seri[0].net, 0);
+  assert.equal(toplamlar['TYT toplam'].seri[0].net, beklenen);
+  assert.equal(toplamlar['TYT toplam'].seri.length, denemeler.filter(kayit => kayit.tur === 'TYT').length);
+  assert.equal(toplamlar['AYT-SAY toplam'], undefined);
+  const ayt = { tarih: '2026-12-01', ad: 'AYT 1', tur: 'AYT-SAY', hatalar: [],
+    testler: { 'AYT Matematik': { dogru: 20, yanlis: 8, bos: 12 }, 'AYT Fizik': { dogru: 6, yanlis: 4, bos: 4 } } };
+  assert.equal(analizEt([...denemeler, ayt]).toplamlar['AYT-SAY toplam'].seri[0].net, 18 + 5);
+  assert.deepEqual(analizEt([{ ...ayt, testler: {} }]).toplamlar, {});
+});
