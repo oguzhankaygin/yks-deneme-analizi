@@ -65,6 +65,8 @@ function tablo(baslik, sutunlar, satirlar) {
       if (sira === 0) hucre.scope = 'row';
       if (deger instanceof Node) hucre.append(deger);
       else hucre.textContent = deger;
+      // Sayı ve tarihler dar ekranda ortadan bölünmesin ("56,2|5").
+      if (typeof deger === 'number' || /^[-−]?\d[\d.,-]*$/.test(deger)) hucre.className = 'sayi';
       satirOgesi.append(hucre);
     }
   }
