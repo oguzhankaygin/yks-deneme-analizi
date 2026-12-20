@@ -84,16 +84,20 @@ export function denemeDogrula(kayit) {
   return { tarih: kayit.tarih, ad: ad.trim(), tur, testler: sonuc, hatalar };
 }
 
-export function iceAktar(metin) {
+export function yedekOku(metin) {
   if (typeof metin !== 'string' || metin.length > AZAMI_JSON) throw new Error('JSON dosyası çok büyük.');
   let veri;
   try { veri = JSON.parse(metin); } catch { throw new Error('Dosya geçerli JSON içermiyor.'); }
   if (veri?.surum !== 1 || !Array.isArray(veri.denemeler) || veri.denemeler.length > AZAMI_DENEME) {
     throw new Error('Sürüm 1 biçiminde en fazla 200 deneme içeren bir dosya seçin.');
   }
-  return veri.denemeler.map(denemeDogrula);
+  return { denemeler: veri.denemeler.map(denemeDogrula), takip: veri.takip };
 }
 
-export function disaAktar(denemeler) {
-  return JSON.stringify({ surum: 1, denemeler }, null, 2);
+export function iceAktar(metin) {
+  return yedekOku(metin).denemeler;
+}
+
+export function disaAktar(denemeler, takip) {
+  return JSON.stringify({ surum: 1, denemeler, takip }, null, 2);
 }

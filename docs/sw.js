@@ -1,9 +1,9 @@
-const ONBELLEK = 'yks-deneme-analizi-v4';
+const ONBELLEK = 'yks-deneme-analizi-v6';
 const ON_EK = 'yks-deneme-analizi-';
 const DOSYALAR = [
   './', './index.html', './style.css', './app.js', './sw.js',
   './manifest.webmanifest', './ikon.svg',
-  './lib/yks.js', './lib/konular.js', './lib/analiz.js', './lib/plan.js',
+  './lib/yks.js', './lib/konular.js', './lib/analiz.js', './lib/plan.js', './lib/takvim.js',
   './lib/claude.js', './lib/ornek.js',
 ];
 const PNG_DOSYALARI = ['./ikon-192.png', './ikon-512.png'];

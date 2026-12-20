@@ -21,7 +21,8 @@
       <nav aria-label="Bölümler">
         <a href="#kayit">Deneme kaydı</a>
         <a href="#analiz">Analiz</a>
-        <a href="#plan">Haftalık plan</a>
+        <a href="#takip">Konu takibi</a>
+        <a href="#plan">Çalışma planı</a>
         <a href="#claude">Claude</a>
       </nav>
     </div>
@@ -89,22 +90,49 @@
       </details>
     </section>
 
+    <section id="takip" aria-labelledby="takip-baslik">
+      <h2 id="takip-baslik">Konu takibi</h2>
+      <p>Liste ve soru sıklıkları temsilî — ÖSYM’nin 2027 kılavuzu ve MEB kazanımlarıyla karşılaştırın.</p>
+      <div class="alanlar">
+        <label>Plan alanı<select id="alan"></select></label>
+        <label>Konu veya ders ara<input id="ara" type="search"></label>
+        <a href="#plan">Plana geç</a>
+      </div>
+      <p role="status" id="ilerleme"></p>
+      <form class="alanlar" id="ekle">
+        <label>Ders<select id="ders"></select></label>
+        <label>Yeni konu<input id="yeni" maxlength="100" required></label>
+        <button>Konu ekle</button>
+      </form>
+      <p id="takip-durum" role="status"></p>
+      <p id="arama-durum" role="status"></p>
+      <div id="konular"></div>
+    </section>
+
     <section id="plan" aria-labelledby="plan-baslik">
-      <h2 id="plan-baslik">Haftalık çalışma planı</h2>
+      <h2 id="plan-baslik">Uyarlanır çalışma planı</h2>
       <form id="plan-form" class="araclar">
         <label>Haftalık çalışma saati <input type="number" id="saat" min="0" max="168" step="any" value="6" required></label>
         <label>Sınav tarihi <input type="date" id="sinav" required></label>
-        <button>Plan oluştur</button>
+        <button>Planı güncelle</button>
+        <button class="ikincil">Bu hafta geride kaldım</button>
+        <button type="button" class="ikincil" id="md">Markdown indir</button>
+        <button type="button" class="ikincil" id="csv">CSV indir</button>
         <button type="button" class="ikincil" id="yazdir">Planı yazdır</button>
       </form>
-      <p>Varsayılan tarih için kaynak <a href="https://www.osym.gov.tr/Sayfa/SinavTakvimi/tr-TR">ÖSYM 2027 takvimi</a>.</p>
+      <p>Varsayılan tarih temsilîdir. ÖSYM 2027 tarihini açıkladığında güncelleyin. Bitmeyen konular bugünden itibaren yeniden dağıtılır.</p>
+      <p>Her konu için temsilî 1 saat varsayılır. Kalan süreyi soru çözümüne ayırın. Son 4 haftada sürenin en az yarısı genel tekrar ve denemeye ayrılır.</p>
+      <p role="status" id="takvim-durum"></p>
+      <div id="takvim"></div>
+      <h3>Haftalık hata çalışması</h3>
+      <p>Bu önerileri aynı saat bütçesi içinde uygulayın.</p>
       <p id="plan-durum" role="status"></p>
       <div id="plan-tablo"></div>
     </section>
 
     <section id="claude" aria-labelledby="claude-baslik">
       <h2 id="claude-baslik">Claude ile kişisel koçluk</h2>
-      <p>Son 8 denemeniz ve plan özetiniz panoya kopyalanır. Claude’da ücretsiz hesabınızla açılan sohbete istemi kendiniz yapıştırın.</p>
+      <p>Son 8 denemeniz ile konu durumu ve plan özetleriniz panoya kopyalanır. Claude’da ücretsiz hesabınızla açılan sohbete istemi kendiniz yapıştırın.</p>
       <button type="button" id="claude-ac">Claude’da aç</button>
       <p id="kopya-durum" role="status"></p>
       <p id="claude-baglanti" hidden><a href="https://claude.ai/new" target="_blank" rel="noopener">Claude sohbetini yeni sekmede aç</a></p>

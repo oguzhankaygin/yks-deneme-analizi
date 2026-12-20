@@ -38,10 +38,13 @@ export function analizEt(denemeler) {
   const dagilim = Object.fromEntries(Object.keys(NEDENLER).map(neden => [neden, 0]));
   const konular = new Map();
   sirali.reverse().forEach((kayit, sira) => {
+    const gorulen = new Set();
     const yakinlik = sira < 3 ? [1.5, 1.3, 1.1][sira] : 1;
     for (const { test, konu, neden, adet } of kayit.hatalar) {
       const anahtar = JSON.stringify([test, konu]);
       const ozet = konular.get(anahtar) ?? { test, konu, toplam: 0, sonUc: 0, puan: 0, nedenler: {} };
+      if (!gorulen.has(anahtar)) ozet.denemeSayisi = (ozet.denemeSayisi ?? 0) + 1;
+      gorulen.add(anahtar);
       dagilim[neden] += adet;
       ozet.toplam += adet;
       if (sira < 3) ozet.sonUc += adet;

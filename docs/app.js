@@ -1,9 +1,11 @@
-import { TESTLER, TURLER, NEDENLER, AZAMI_DENEME, AZAMI_JSON, ADET_ALANLARI, denemeDogrula, turTestleri, iceAktar, disaAktar } from './lib/yks.js';
+import { TESTLER, TURLER, NEDENLER, AZAMI_DENEME, AZAMI_JSON, ADET_ALANLARI, denemeDogrula, turTestleri, disaAktar } from './lib/yks.js';
 import { KONULAR } from './lib/konular.js';
 import { analizEt, grafikEksenleri } from './lib/analiz.js';
 import { SINAV_TARIHI, yerelTarih, planUret } from './lib/plan.js';
 import { istemUret, yanitDogrula } from './lib/claude.js';
 import { ornekDenemeler } from './lib/ornek.js';
+
+import { ALANLAR, DURUMLAR, dersler, anahtar, konuGecerli, yeniKonu, yeniTakip, takipOku, takvimUret, saatYaz, planMetni } from './lib/takvim.js';
 
 const $ = id => document.getElementById(id);
 const sayi = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 });
@@ -74,10 +76,12 @@ function tablo(baslik, sutunlar, satirlar) {
   return kapsayici;
 }
 
-function depoGuncelle() {
+function depoGuncelle(sil = false) {
+  okuma++;
   try {
-    if ($('onay').checked) localStorage.setItem(depoAnahtari, disaAktar(denemeler));
-    else localStorage.removeItem(depoAnahtari);
+    if ($('onay').checked) localStorage.setItem(depoAnahtari, disaAktar(denemeler, takip));
+    else if (sil) localStorage.removeItem(depoAnahtari);
+    else return;
     durum('veri-durum', $('onay').checked ? 'Kayıtlar bu tarayıcıda saklanıyor.' : 'Kayıtlar yalnızca açık oturumda tutuluyor.');
   } catch {
     durum('veri-durum', 'Tarayıcı deposu güncellenemedi. Kayıtlarınızı JSON olarak dışa aktarabilirsiniz.', true);
@@ -237,17 +241,166 @@ function listeUret(metinler) {
   return liste;
 }
 
+let takip = yeniTakip();
+let takvim;
+let okuma = 0;
+let kopya = 0;
+
+function takipYukle(veri) {
+  takip = veri;
+  $('alan').value = takip.alan;
+  $('sinav').value = takip.sinav;
+  $('saat').value = takip.saat;
+  $('ara').value = $('yeni').value = '';
+  durum('takip-durum', '');
+  $('konular').replaceChildren();
+}
+
+function ilerlemeGoster(liste) {
+  const biten = liste.filter(k => k.durum === 'Bitti').length;
+  durum('ilerleme', `${biten} / ${liste.length} konu bitti. Güven isteğe bağlıdır (1 düşük, 3 yüksek).`);
+}
+
+function takipGoster() {
+  const testler = dersler(takip.alan);
+  secenekler($('ders'), testler);
+  const liste = takip.konular.filter(k => testler.includes(k.test));
+  ilerlemeGoster(liste);
+  const acik = [...$('konular').querySelectorAll('details[open]')].map(d => d.dataset.test);
+  const ara = $('ara').value.trim().normalize().toLocaleLowerCase('tr');
+  const tekrar = new Set(sonuc.konuOzeti.filter(k => k.denemeSayisi >= 2).map(anahtar));
+  $('konular').replaceChildren();
+  for (const test of testler) {
+    const satirlar = liste.filter(k => k.test === test && (test + ' ' + k.konu).toLocaleLowerCase('tr').includes(ara));
+    if (!satirlar.length) continue;
+    const grup = eleman('details');
+    grup.dataset.test = test;
+    grup.open = !!ara || acik.includes(test);
+    const ul = eleman('ul');
+    ul.className = 'satir-liste';
+    const baslik = eleman('summary');
+    function baslikGoster() {
+      const adet = satirlar.filter(k => tekrar.has(anahtar(k)) && k.durum !== 'Tekrar gerekli').length;
+      baslik.textContent = `${test} (${satirlar.length})` + (adet ? ` · ${adet} tekrar önerisi` : '');
+    }
+    baslikGoster();
+    for (const k of satirlar) {
+      const li = eleman('li');
+      li.append(eleman('span', k.konu));
+      function secim(ad, degerler, deger, ata) {
+        const label = eleman('label', ad);
+        const select = eleman('select');
+        select.setAttribute('aria-label', ad + ' · ' + test + ' · ' + k.konu);
+        secenekler(select, degerler);
+        select.value = deger;
+        select.addEventListener('change', () => {
+          ata(select.value);
+          oneri.hidden = !tekrar.has(anahtar(k)) || k.durum === 'Tekrar gerekli';
+          baslikGoster();
+          ilerlemeGoster(liste);
+          yanitiTemizle();
+          planGoster();
+          depoGuncelle();
+        });
+        label.append(select);
+        li.append(label);
+        return select;
+      }
+      const sec = secim('Durum', DURUMLAR, k.durum, v => { k.durum = v; });
+      secim('Güven', ['—', '1', '2', '3'], k.guven ?? '—', v => { k.guven = Number(v) || null; });
+      const oneri = dugme('Tekrarlayan hata · Tekrar gerekli olarak işaretle', () => {
+        sec.value = 'Tekrar gerekli';
+        sec.dispatchEvent(new Event('change'));
+        sec.focus();
+      }, test + ' · ' + k.konu + ' · Tekrarlayan hata · Tekrar gerekli olarak işaretle');
+      oneri.hidden = !tekrar.has(anahtar(k)) || k.durum === 'Tekrar gerekli';
+      li.append(oneri, dugme('Sil', () => {
+        if (!window.confirm(k.konu + ' takipten silinsin mi?')) return;
+        takip.konular.splice(takip.konular.indexOf(k), 1);
+        kayitDegisti();
+        $('ara').focus();
+      }, test + ' ' + k.konu + ' konusunu sil'));
+      ul.append(li);
+    }
+    grup.append(baslik, ul);
+    $('konular').append(grup);
+  }
+  const bulunan = $('konular').querySelectorAll('li').length;
+  durum('arama-durum', !bulunan ? 'Konu bulunamadı.' : ara ? bulunan + ' konu bulundu.' : '');
+}
+
+secenekler($('alan'), ALANLAR);
+$('alan').addEventListener('change', () => {
+  takip.alan = $('alan').value;
+  kayitDegisti();
+});
+$('ara').addEventListener('input', takipGoster);
+$('ekle').addEventListener('submit', olay => {
+  olay.preventDefault();
+  const k = yeniKonu($('ders').value, $('yeni').value.trim().normalize());
+  if (!konuGecerli(k.konu) || takip.konular.some(x => anahtar(x) === anahtar(k))) {
+    return durum('takip-durum', 'Bu ders için geçerli ve farklı bir konu adı girin.', true);
+  }
+  if (takip.konular.length >= 500) return durum('takip-durum', 'En fazla 500 konu eklenebilir.', true);
+  takip.konular.push(k);
+  $('ara').value = $('yeni').value = '';
+  kayitDegisti();
+  durum('takip-durum', k.test + ' · ' + k.konu + ' eklendi.');
+});
+
+function takvimGoster(bugun) {
+  takvim = null;
+  $('takvim').replaceChildren();
+  try {
+    const ayarlar = { ...takip, saat: $('saat').valueAsNumber, sinav: $('sinav').value };
+    takvim = takvimUret(ayarlar, sonuc.konuOzeti, bugun);
+    takip.saat = ayarlar.saat;
+    takip.sinav = ayarlar.sinav;
+    const { haftalar, uyari, disarida } = takvim;
+    durum('takvim-durum', uyari || `${takip.alan} · Bugünden itibaren ${haftalar.length} hafta planlandı.`, !!uyari);
+    if (disarida.length) $('takvim').append(eleman('p', 'Sığmayanlar — ' + disarida.join(', ')));
+    $('takvim').append(tablo(takip.alan + ' · Temsilî konu planı', ['Hafta', 'Tarih aralığı', 'Konular', 'Saat'],
+      haftalar.map((h, i) => [i + 1, h.bas + ' – ' + h.son, listeUret(h.konular), format(saatYaz(h.dakika))])));
+  } catch (hata) {
+    durum('takvim-durum', hata.message, true);
+  }
+}
+
+for (const id of ['sinav', 'saat']) {
+  $(id).addEventListener('input', () => { okuma++; });
+  $(id).addEventListener('change', () => {
+    yanitiTemizle();
+    planGoster();
+    if (takvim) depoGuncelle();
+  });
+}
+for (const id of ['csv', 'md']) $(id).addEventListener('click', () => {
+  planGoster();
+  if (takvim) indir(planMetni(takvim, id === 'csv'), 'yks-plan.' + id, id === 'csv' ? 'text/csv' : 'text/markdown');
+});
+
 function planGoster() {
+  const bugun = yerelTarih();
+  takvimGoster(bugun);
+  kopya++;
+  durum('kopya-durum', '');
+  $('istem-alan').hidden = true;
+  $('istem').value = '';
+  $('claude-baglanti').hidden = true;
   plan = null;
   $('plan-tablo').replaceChildren();
   try {
-    plan = planUret(sonuc.oncelikler, $('saat').valueAsNumber, $('sinav').value, yerelTarih());
+    if (!takvim) return durum('plan-durum', 'Önce geçerli plan ayarları girin.');
+    const testler = dersler(takip.alan);
+    const etkin = new Set(takip.konular.filter(k => k.durum !== 'Bitti' && testler.includes(k.test)).map(anahtar));
+    const adaylar = sonuc.konuOzeti.filter(k => etkin.has(anahtar(k))).slice(0, 8);
+    plan = planUret(adaylar, takip.saat, takip.sinav, bugun, takvim.haftalar[0]);
     let mesaj = `Planlanan ${plan.toplam} dk · Bütçe ${plan.butce} dk · Sınava ${plan.kalanGun} gün`;
     if (!plan.kalanGun) mesaj = 'Plan oluşturmak için ileri bir sınav tarihi girin.';
-    else if (!sonuc.oncelikler.length) mesaj = 'Plan oluşturmak için konu hatası ekleyin.';
+    else if (!adaylar.length) mesaj = 'Seçilen alanda çalışılacak konular için kayıtlı hata yok.';
     else if (plan.atlanan) mesaj += ` · Bütçeye sığmayan konu ${plan.atlanan}`;
     durum('plan-durum', mesaj);
-    if (plan.gunler.length) $('plan-tablo').append(tablo('Bugünden başlayan çalışma planı', ['Gün', 'Etkinlik', 'Dakika'],
+    if (adaylar.length && plan.gunler.length) $('plan-tablo').append(tablo('Bugünden başlayan çalışma planı', ['Gün', 'Etkinlik', 'Dakika'],
       plan.gunler.map(gun => [
         `${gun.gun} · ${gun.tarih}`,
         gun.gorevler.length ? listeUret(gun.gorevler.map(gorev => `${gorev.test} · ${gorev.konu} · ${gorev.etkinlik} (${gorev.dakika} dk)`)) : '—',
@@ -263,12 +416,13 @@ function kayitDegisti(sakla = true) {
   sonuc = analizEt(denemeler);
   kayitlariGoster();
   analizGoster();
+  takipGoster();
   planGoster();
-  $('istem-alan').hidden = true;
-  $('claude-baglanti').hidden = true;
-  $('istem').value = '';
+  yanitiTemizle();
+}
+
+function yanitiTemizle() {
   $('claude-sonuc').replaceChildren();
-  durum('kopya-durum', '');
   durum('claude-durum', '');
 }
 
@@ -331,43 +485,58 @@ $('demo').addEventListener('click', () => {
 $('ice').addEventListener('change', async () => {
   const dosya = $('ice').files[0];
   $('ice').value = '';
+  const istek = ++okuma;
   if (!dosya) return;
   try {
     if (dosya.size > AZAMI_JSON) throw new Error('JSON dosyası çok büyük.');
-    const yeni = iceAktar(await dosya.text());
+    const metin = await dosya.text();
+    if (istek !== okuma) return;
+    const { denemeler: yeni, takip: gelen } = takipOku(metin);
+    if (denemeler.length + yeni.length > AZAMI_DENEME) throw new Error('Toplam deneme sayısı 200’ü aşamaz.');
+    if (gelen) {
+      if (!window.confirm('Dosyadaki konu listesi ve plan ayarları mevcut takibin yerini alacak. Denemeler listeye eklensin ve takip değiştirilsin mi?')) return;
+      takipYukle(gelen);
+    }
     kayitEkle(yeni, `${yeni.length} deneme içe aktarıldı.`);
-  } catch (hata) { durum('kayit-durum', hata.message, true); }
+  } catch (hata) { if (istek === okuma) durum('kayit-durum', hata.message, true); }
 });
 $('disa').addEventListener('click', () => {
-  const url = URL.createObjectURL(new Blob([disaAktar(denemeler)], { type: 'application/json' }));
+  indir(disaAktar(denemeler, takip), 'yks-denemeler.json', 'application/json');
+  durum('kayit-durum', 'JSON indirmesi başlatıldı.');
+});
+
+function indir(metin, ad, type) {
+  const url = URL.createObjectURL(new Blob([metin], { type }));
   const baglanti = eleman('a');
   baglanti.href = url;
-  baglanti.download = 'yks-denemeler.json';
+  baglanti.download = ad;
   document.body.append(baglanti);
   baglanti.click();
   baglanti.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  durum('kayit-durum', 'JSON indirmesi başlatıldı.');
-});
-$('onay').addEventListener('change', depoGuncelle);
+}
+$('onay').addEventListener('change', () => depoGuncelle(true));
 $('sil').addEventListener('click', () => {
-  if (!window.confirm('Tüm deneme kayıtları ve açık form verileri silinsin mi?')) return;
+  if (!window.confirm('Tüm denemeler, konu takibi, plan ayarları ve açık form verileri silinsin mi?')) return;
   denemeler = [];
+  takipYukle(yeniTakip());
   $('onay').checked = false;
   $('claude-yanit').value = '';
   formuDoldur();
-  kayitDegisti();
-  durum('kayit-durum', 'Deneme kayıtları silindi.');
+  depoGuncelle(true);
+  kayitDegisti(false);
+  durum('kayit-durum', 'Tüm kayıtlar silindi.');
 });
 
 $('grafik-test').addEventListener('change', grafikGoster);
 $('plan-form').addEventListener('submit', olay => {
   olay.preventDefault();
   planGoster();
+  if (takvim) depoGuncelle();
 });
 $('yazdir').addEventListener('click', () => {
   planGoster();
-  if (plan?.gunler.length) window.print();
+  if (takvim) window.print();
 });
 
 $('claude-ac').addEventListener('click', async () => {
@@ -376,14 +545,18 @@ $('claude-ac').addEventListener('click', async () => {
     return;
   }
   planGoster();
-  const istem = istemUret(denemeler, plan);
+  if (!takvim) return durum('kopya-durum', 'Önce çalışma planındaki tarih ve saati düzeltin.', true);
+  const istek = kopya;
+  const istem = istemUret(denemeler, plan, takvim?.ozet);
   $('istem').value = istem;
   $('istem-alan').hidden = false;
   $('claude-baglanti').hidden = false;
   try {
     await navigator.clipboard.writeText(istem);
+    if (istek !== kopya) return;
     durum('kopya-durum', 'İstem panoya kopyalandı. Claude sohbetine yapıştırabilirsiniz.');
   } catch {
+    if (istek !== kopya) return;
     $('istem').focus();
     $('istem').select();
     durum('kopya-durum', 'Panoya erişilemedi. Seçili istemi elle kopyalayabilirsiniz.', true);
@@ -412,7 +585,9 @@ formuDoldur();
 try {
   const saklanan = localStorage.getItem(depoAnahtari);
   if (saklanan !== null) {
-    denemeler = iceAktar(saklanan);
+    const veri = takipOku(saklanan);
+    denemeler = veri.denemeler;
+    if (veri.takip) takipYukle(veri.takip);
     $('onay').checked = true;
     durum('veri-durum', 'Önceden bu tarayıcıda saklamayı seçtiğiniz kayıtlar yüklendi.');
   }

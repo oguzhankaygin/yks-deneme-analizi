@@ -15,3 +15,17 @@ export const KONULAR = {
   'AYT Felsefe grubu': ['Felsefe', 'Psikoloji', 'Sosyoloji', 'Mantık'],
   'AYT Din': ['İnanç', 'İbadet', 'Ahlak ve değerler', 'İslam düşüncesi', 'Dinler tarihi'],
 };
+
+// YDT yalnızca konu takibinde kullanılır.
+export const TAKIP_KONULARI = {
+  ...KONULAR,
+  YDT: ['Kelime bilgisi', 'Dil bilgisi', 'Boşluk doldurma', 'Cümle tamamlama', 'Çeviri', 'Paragraf', 'Diyalog tamamlama', 'Yakın anlam', 'Duruma uygun ifade', 'Anlam bütünlüğü'],
+};
+
+// Temsilî soru sıklığı. Diğer konuların katsayısı 1.
+export const SIKLIK = new Map([
+  ['Paragraf', 4], ['Problemler', 4], ['Trigonometri', 2], ['Türev', 2],
+  ['İntegral', 2], ['İnsan fizyolojisi', 2], ['Organik kimya', 2],
+  ['Kuvvet ve hareket', 2], ['Cumhuriyet dönemi edebiyatı', 2],
+  ['Osmanlı tarihi', 2], ['Kelime bilgisi', 2], ['Çeviri', 2],
+]);
